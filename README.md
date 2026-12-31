@@ -39,6 +39,23 @@ Services that send HTTP requests also require an HTTP transport in
 `OperationContext`. See the
 [`opendal-core` composition example](https://crates.io/crates/opendal-core).
 
+## Testing
+
+The tests create a real `cacache` store in a unique temporary directory. To use
+the sample configuration from `.env.example`, point
+`OPENDAL_CACACHE_DATADIR` at a temporary directory and run the same command as
+CI:
+
+```shell
+OPENDAL_CACACHE_DATADIR=/tmp/opendal/cacache/ cargo test
+```
+
+The datadir integration test creates a unique directory below
+`OPENDAL_CACACHE_DATADIR`, checks the persisted `cacache` files, reopens the
+operator, and removes only the directory it created. When the variable is not
+set, the test uses an isolated temporary directory. Tests do not load `.env`
+files automatically.
+
 ## Documentation
 
 - [Service configuration and examples](https://opendal.apache.org/services/cacache)
