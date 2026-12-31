@@ -58,7 +58,6 @@ impl Builder for CacacheBuilder {
         let capability = Capability::new()
             .with_read(true)
             .with_write(true)
-            .with_write_can_empty(true)
             .with_delete(true)
             .with_stat(true)
             .with_rename(false)
@@ -136,21 +135,32 @@ impl Service for CacacheBackend {
         }
     }
     fn read(&self, _ctx: &OperationContext, path: &str, args: OpRead) -> Result<Self::Reader> {
-        Ok(oio::StreamReader::new(CacacheReader::new(
-            self.clone(),
-            path,
-            args,
-        )))
+        let output: oio::StreamReader<CacacheReader> = {
+            Ok(oio::StreamReader::new(CacacheReader::new(
+                self.clone(),
+                path,
+                args,
+            )))
+        }?;
+
+        Ok(output)
     }
 
     fn write(&self, _ctx: &OperationContext, path: &str, _: OpWrite) -> Result<Self::Writer> {
-        Ok(CacacheWriter::new(self.core.clone(), path.to_string()))
+        let output: CacacheWriter =
+            { Ok(CacacheWriter::new(self.core.clone(), path.to_string())) }?;
+
+        Ok(output)
     }
 
     fn delete(&self, _ctx: &OperationContext) -> Result<Self::Deleter> {
-        Ok(oio::OneShotDeleter::new(CacacheDeleter::new(
-            self.core.clone(),
-        )))
+        let output: oio::OneShotDeleter<CacacheDeleter> = {
+            Ok(oio::OneShotDeleter::new(CacacheDeleter::new(
+                self.core.clone(),
+            )))
+        }?;
+
+        Ok(output)
     }
 
     fn list(&self, _ctx: &OperationContext, _path: &str, _args: OpList) -> Result<Self::Lister> {
@@ -289,22 +299,13 @@ mod tests {
             assert_eq!(stat_meta.mode(), EntryMode::FILE);
             assert_eq!(stat_meta.content_length(), 5);
 
-            // Verify Operator with dir_stat fallback disabled also observes DIR.
-            drop(service);
-            let op = Operator::new(
-                CacacheBuilder::default().datadir(dir.path().to_str().expect("valid utf-8 path")),
-            )?
-            .with_fallbacks(Fallbacks::default().with_dir_stat(false));
+            // Verify Operator with SimulateLayer::with_stat_dir(false) also observes DIR.
+            let srv: Servicer = Arc::new(service);
+            let op = Operator::from_parts(OperationContext::default(), srv)
+                .layer(layers::SimulateLayer::default().with_stat_dir(false));
             assert_eq!(op.stat("/").await?.mode(), EntryMode::DIR);
             assert_eq!(op.stat("a/").await?.mode(), EntryMode::DIR);
             assert_eq!(op.stat("a/file.txt").await?.mode(), EntryMode::FILE);
-
-            assert!(op.info().capability().write_can_empty());
-            let empty_meta = op.write("a/file.txt", Buffer::new()).await?;
-            assert_eq!(empty_meta.content_length(), 0);
-            let stat_meta = op.stat("a/file.txt").await?;
-            assert_eq!(stat_meta.mode(), EntryMode::FILE);
-            assert_eq!(stat_meta.content_length(), 0);
             Ok::<_, Error>(())
         })
         .await

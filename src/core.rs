@@ -34,7 +34,10 @@ impl Debug for CacacheCore {
 
 impl CacacheCore {
     pub async fn get(&self, key: &str) -> Result<Option<bytes::Bytes>> {
-        let data = cacache::read(&self.path, key).await;
+        let cache_path = self.path.clone();
+        let cache_key = key.to_string();
+
+        let data = cacache::read(&cache_path, &cache_key).await;
 
         match data {
             Ok(bs) => Ok(Some(bytes::Bytes::from(bs))),
@@ -46,7 +49,10 @@ impl CacacheCore {
     }
 
     pub async fn set(&self, key: &str, value: bytes::Bytes) -> Result<()> {
-        cacache::write(&self.path, key, value.to_vec())
+        let cache_path = self.path.clone();
+        let cache_key = key.to_string();
+
+        cacache::write(&cache_path, &cache_key, value.to_vec())
             .await
             .map_err(|err| {
                 Error::new(ErrorKind::Unexpected, "cacache set failed")
@@ -58,17 +64,25 @@ impl CacacheCore {
     }
 
     pub async fn delete(&self, key: &str) -> Result<()> {
-        cacache::remove(&self.path, key).await.map_err(|err| {
-            Error::new(ErrorKind::Unexpected, "cacache delete failed")
-                .with_operation("CacacheCore::delete")
-                .set_source(err)
-        })?;
+        let cache_path = self.path.clone();
+        let cache_key = key.to_string();
+
+        cacache::remove(&cache_path, &cache_key)
+            .await
+            .map_err(|err| {
+                Error::new(ErrorKind::Unexpected, "cacache delete failed")
+                    .with_operation("CacacheCore::delete")
+                    .set_source(err)
+            })?;
 
         Ok(())
     }
 
     pub async fn metadata(&self, key: &str) -> Result<Option<cacache::Metadata>> {
-        let metadata = cacache::metadata(&self.path, key).await;
+        let cache_path = self.path.clone();
+        let cache_key = key.to_string();
+
+        let metadata = cacache::metadata(&cache_path, &cache_key).await;
 
         match metadata {
             Ok(Some(md)) => Ok(Some(md)),
