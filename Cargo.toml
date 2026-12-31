@@ -13,7 +13,10 @@
 # limitations under the License.
 
 [package]
-description = "Community-supported Cacache service implementation for Apache OpenDAL"
+description = "Community-maintained Cacache service implementation for Apache OpenDAL"
+documentation = "https://docs.rs/opendal-service-cacache"
+keywords = ["opendal", "cacache", "cache", "storage", "filesystem"]
+categories = ["caching", "filesystem"]
 name = "opendal-service-cacache"
 readme = "README.md"
 

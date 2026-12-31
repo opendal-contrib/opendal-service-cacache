@@ -1,17 +1,29 @@
-# Apache OpenDAL™ Cacache Service
+# opendal-service-cacache
 
 [![CI](https://github.com/opendal-contrib/opendal-service-cacache/actions/workflows/ci.yml/badge.svg)](https://github.com/opendal-contrib/opendal-service-cacache/actions/workflows/ci.yml)
+[![Crates.io](https://img.shields.io/crates/v/opendal-service-cacache.svg)](https://crates.io/crates/opendal-service-cacache)
+[![Docs.rs](https://docs.rs/opendal-service-cacache/badge.svg)](https://docs.rs/opendal-service-cacache)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://github.com/opendal-contrib/opendal-service-cacache/blob/main/LICENSE)
 
-> **Note:** This project is maintained by the Apache OpenDAL™ PMC as a community-supported out-of-tree component under `opendal-contrib`. It is developed and released independently outside the Apache Software Foundation (ASF) release process. Apache OpenDAL, OpenDAL, and Apache are trademarks of the Apache Software Foundation.
+`opendal-service-cacache` is an independent, community-maintained Cacache service
+backend for [Apache OpenDAL™](https://opendal.apache.org/). It is derived from the
+Apache OpenDAL project and is independently developed and released outside the
+Apache Software Foundation (ASF).
 
-`opendal-service-cacache` provides a content-addressable cache backend powered by
-`cacache` for applications built with Apache OpenDAL™.
+The Apache OpenDAL PMC does not maintain, audit, endorse, provide user support, or handle security/CVE reports for this project.
 
+Apache OpenDAL, OpenDAL, and Apache are trademarks of the Apache Software
+Foundation.
+
+## Compatibility
+
+| `opendal-service-cacache` | `opendal-core` |
+| --- | --- |
+| 0.60.0 | 0.60.0 |
 
 ## Use with `opendal-core`
 
-Add the split crates directly:
+Add the released crates:
 
 ```shell
 cargo add opendal-core opendal-service-cacache
@@ -20,24 +32,29 @@ cargo add opendal-core opendal-service-cacache
 Pass a configured service builder to `Operator::new`:
 
 ```rust
-use opendal_core::{Operator, OperatorRegistry, Result};
-use opendal_service_cacache::{register_cacache_service, Cacache};
+use opendal_core::{Operator, Result};
+use opendal_service_cacache::Cacache;
 
-fn build_operator(builder: Cacache) -> Result<Operator> {
+fn build_operator() -> Result<Operator> {
+    let builder = Cacache::default().datadir("/tmp/opendal/cacache");
     Operator::new(builder)
-}
-
-fn register_for_uri() {
-    register_cacache_service(OperatorRegistry::get());
 }
 ```
 
-`register_for_uri` is only needed for scheme-driven construction through
-`Operator::from_uri` or `Operator::via_iter`.
+### Construct from a URI
 
-Services that send HTTP requests also require an HTTP transport in
-`OperationContext`. See the
-[`opendal-core` composition example](https://crates.io/crates/opendal-core).
+Register the `cacache` scheme with the process-wide `OperatorRegistry` before
+using `Operator::from_uri` or `Operator::via_iter`:
+
+```rust
+use opendal_core::{Operator, OperatorRegistry, Result};
+use opendal_service_cacache::register_cacache_service;
+
+fn build_operator_from_uri() -> Result<Operator> {
+    register_cacache_service(OperatorRegistry::get());
+    Operator::from_uri("cacache:///tmp/opendal/cacache")
+}
+```
 
 ## Testing
 
@@ -58,9 +75,9 @@ files automatically.
 
 ## Documentation
 
-- [Service configuration and examples](https://opendal.apache.org/services/cacache)
 - [Rust API documentation](https://docs.rs/opendal-service-cacache)
-- [Apache OpenDAL documentation](https://opendal.apache.org/docs/)
+- [Crate on crates.io](https://crates.io/crates/opendal-service-cacache)
+- [`opendal-core` 0.60 API documentation](https://docs.rs/opendal-core/0.60.0/opendal_core/)
 
 ## License
 
