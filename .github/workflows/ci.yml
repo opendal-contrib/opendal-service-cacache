@@ -57,6 +57,9 @@ jobs:
         run: cargo clippy --all-targets -- -D warnings
 
       - name: Unit and doc tests
+        env:
+          RUST_TEST_THREADS: "1"
+          OPENDAL_CACACHE_DATADIR: ${{ runner.temp }}/opendal/cacache/
         run: cargo test
 
       - name: Check rustdoc
